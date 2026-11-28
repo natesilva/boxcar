@@ -109,8 +109,10 @@ struct ContainerGroupMenu: View {
     }
 }
 
-/// Opens the directory of a Compose project in Finder. The Mac cannot open a directory
-/// on a remote host, so for that the item only shows where the directory is.
+/// Shows the directory of a Compose project in Finder. The Mac cannot show a directory
+/// on a remote host, so for that the item only states where the directory is.
+/// Any image can set the path, and opening an app bundle starts the app, so the item
+/// only selects the directory in Finder.
 struct WorkingDirectoryMenuItem: View {
     let directory: URL
     let remoteHost: String?
@@ -122,7 +124,7 @@ struct WorkingDirectoryMenuItem: View {
                 .disabled(true)
         } else {
             Button(directory.abbreviatedPath, systemImage: "folder") {
-                NSWorkspace.shared.open(directory)
+                NSWorkspace.shared.activateFileViewerSelecting([directory])
             }
             .labelStyle(.titleAndIcon)
             .help(Text("Show in Finder", bundle: #bundle, comment: "Tooltip of the menu item that shows the directory of a Compose project."))
