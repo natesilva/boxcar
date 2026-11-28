@@ -81,6 +81,9 @@ struct LogTextView: NSViewRepresentable {
         var isTailing: Binding<Bool>
         private weak var textView: NSTextView?
         private var isEditing = false
+        /// Whether a scroll by the person is in progress that has not stopped the tailing yet.
+        /// AppKit does not post `didEndLiveScrollNotification` after a click in the track of
+        /// the scroller, so the value must not stay `true` after the tailing stops.
         private var isLiveScrolling = false
 
         init(isTailing: Binding<Bool>) {
@@ -164,7 +167,7 @@ struct LogTextView: NSViewRepresentable {
         }
 
         @objc private func liveScrollWillStart() {
-            isLiveScrolling = true
+            isLiveScrolling = isTailing.wrappedValue
         }
 
         @objc private func liveScrollDidMove() {
@@ -173,6 +176,7 @@ struct LogTextView: NSViewRepresentable {
             }
             if clipView.bounds.maxY < textView.frame.maxY - 1 {
                 isTailing.wrappedValue = false
+                isLiveScrolling = false
             }
         }
 

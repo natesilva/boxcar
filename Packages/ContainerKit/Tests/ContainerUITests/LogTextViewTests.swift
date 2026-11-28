@@ -34,6 +34,28 @@ struct LogTextViewTests {
         #expect(log.distanceToEnd <= 1)
     }
 
+    /// AppKit does not post `didEndLiveScrollNotification` after a click in the track of
+    /// the scroller.
+    @Test func aScrollWithoutAnEndDoesNotBlockTheNextTailing() async throws {
+        let log = try await Log()
+        defer { log.close() }
+
+        func scrollWithoutAnEnd() {
+            NotificationCenter.default.post(name: NSScrollView.willStartLiveScrollNotification, object: log.scrollView)
+            log.textView.scroll(.zero)
+            NotificationCenter.default.post(name: NSScrollView.didLiveScrollNotification, object: log.scrollView)
+        }
+
+        // The first scroll stops the tailing. The second scroll starts while the tailing is stopped.
+        scrollWithoutAnEnd()
+        try await log.expectStopped()
+        scrollWithoutAnEnd()
+
+        log.isTailing = true
+        try await log.append(times: 5)
+        #expect(log.distanceToEnd <= 1)
+    }
+
     @Test(arguments: [
         #selector(NSResponder.scrollToBeginningOfDocument(_:)),
         #selector(NSResponder.scrollPageUp(_:)),
