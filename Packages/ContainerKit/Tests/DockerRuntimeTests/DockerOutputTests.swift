@@ -77,6 +77,15 @@ struct DockerOutputTests {
         #expect(DockerOutput.Context(name: "x", endpoint: endpoint).remoteHost == host)
     }
 
+    @Test func localPortsKeepAnAddressThatLocalhostDoesNotReach() throws {
+        let ports = "192.0.2.7:8080->80/tcp, 127.0.0.2:8081->81/tcp, [2001:db8::1]:8082->82/tcp, 192.0.2.7:9000-9001->9000-9001/tcp, 127.0.0.1:9001->9001/tcp, :::9002->9002/tcp"
+        let output = #"{"ID":"1","Image":"web","Names":"web","State":"running","Status":"Up","Ports":"\#(ports)"}"#
+
+        let container = try #require(try DockerOutput.containers(from: output).first)
+
+        #expect(container.publishedPorts().map(\.address) == ["192.0.2.7:8080", "127.0.0.2:8081", "[2001:db8::1]:8082", "192.0.2.7:9000", "localhost:9001", "localhost:9002"])
+    }
+
     @Test func containerWithoutPortsHasNoPublishedPorts() throws {
         let output = #"{"ID":"1","Image":"web","Names":"web","State":"exited","Status":"Exited (0)","Ports":""}"#
 
@@ -85,13 +94,17 @@ struct DockerOutputTests {
         #expect(container.publishedPorts().isEmpty)
     }
 
-    @Test func composeWorkingDirectoryIsPartOfGroupMembership() throws {
-        let labels = "com.docker.compose.project=litellm,com.docker.compose.project.working_dir=/Users/test/.config/litellm,com.docker.compose.service=db"
-        let output = #"{"ID":"1","Image":"postgres:16","Names":"litellm-db-1","State":"running","Status":"Up","Labels":"\#(labels)"}"#
+    @Test func composeWorkingDirectoryComesFromInspectAndKeepsCommas() throws {
+        let labels = "com.docker.compose.project=shop,com.docker.compose.project.working_dir=/Users/test/Acme, Inc/shop,com.docker.compose.service=db"
+        let output = #"{"ID":"1","Image":"postgres:16","Names":"shop-db-1","State":"running","Status":"Up","Labels":"\#(labels)"}"#
+        let inspectOutput = #"[{"Id":"1","State":{"ExitCode":0,"OOMKilled":false},"Config":{"Labels":{"com.docker.compose.project.working_dir":"/Users/test/Acme, Inc/shop"}}}]"#
+        let source = ContainerSource(runtimeID: "docker", name: "vmpal")
 
         let container = try #require(try DockerOutput.containers(from: output).first)
+        let inspection = try DockerOutput.inspections(from: inspectOutput)["1"]
 
-        #expect(container.composeMembership?.workingDirectory == "/Users/test/.config/litellm")
+        #expect(container.containerInfo(in: source, inspection: inspection).group?.workingDirectory == "/Users/test/Acme, Inc/shop")
+        #expect(container.containerInfo(in: source).group?.workingDirectory == nil)
     }
 
     @Test func decodesInspectDiagnostics() throws {
@@ -102,9 +115,9 @@ struct DockerOutputTests {
             ]
             """
 
-        let diagnostics = try DockerOutput.diagnostics(from: output)
+        let inspections = try DockerOutput.inspections(from: output)
 
-        #expect(diagnostics == [
+        #expect(inspections.mapValues(\.diagnostics) == [
             "7180": ContainerDiagnostics(health: .unhealthy, exitCode: 0, outOfMemory: false),
             "5ef0": ContainerDiagnostics(health: nil, exitCode: 1, outOfMemory: false),
         ])

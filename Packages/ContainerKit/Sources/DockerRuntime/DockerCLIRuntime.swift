@@ -118,14 +118,14 @@ public struct DockerCLIRuntime: ContainerRuntime {
             throw error
         }
         let containers = try DockerOutput.containers(from: output)
-        let diagnostics = await diagnostics(of: containers.map(\.id), in: source)
-        return containers.map { $0.containerInfo(in: source, diagnostics: diagnostics[$0.id] ?? ContainerDiagnostics()) }
+        let inspections = await inspections(of: containers.map(\.id), in: source)
+        return containers.map { $0.containerInfo(in: source, inspection: inspections[$0.id]) }
     }
 
     /// `docker inspect` fails if a container was removed after `docker ps` listed it.
-    /// The removal also causes a change event, and the next refresh gets the diagnostics.
-    /// Until then, the containers are shown without diagnostics.
-    private func diagnostics(of containerIDs: [String], in source: ContainerSource) async -> [String: ContainerDiagnostics] {
+    /// The removal also causes a change event, and the next refresh gets the inspections.
+    /// Until then, the containers are shown without diagnostics and working directories.
+    private func inspections(of containerIDs: [String], in source: ContainerSource) async -> [String: DockerOutput.Inspection] {
         guard !containerIDs.isEmpty else {
             return [:]
         }
@@ -134,7 +134,7 @@ public struct DockerCLIRuntime: ContainerRuntime {
                 ["--context", source.name, "inspect", "--type", "container"] + containerIDs,
                 timeout: Self.listTimeout
             )
-            return try DockerOutput.diagnostics(from: output)
+            return try DockerOutput.inspections(from: output)
         } catch {
             return [:]
         }

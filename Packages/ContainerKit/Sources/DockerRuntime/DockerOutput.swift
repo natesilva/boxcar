@@ -57,10 +57,10 @@ enum DockerOutput {
             case ports = "Ports"
         }
 
-        /// `Labels` is one comma-separated string of `key=value` pairs. Some values,
-        /// such as Compose's `config_files`, can contain commas, so splitting on commas
-        /// is reliable only for labels whose values cannot contain them. Compose project
-        /// and service names cannot.
+        /// `Labels` is one comma-separated string of `key=value` pairs. Some values, such
+        /// as Compose's `config_files` and directory paths, can contain commas, so splitting
+        /// on commas is reliable only for labels whose values cannot contain them. Compose
+        /// project and service names cannot. Read other labels from `docker inspect`.
         func label(_ key: String) -> String? {
             let prefix = "\(key)="
             return labels?
@@ -69,39 +69,47 @@ enum DockerOutput {
                 .map { String($0.dropFirst(prefix.count)) }
         }
 
-        var composeMembership: GroupMembership? {
+        func composeMembership(workingDirectory: String?) -> GroupMembership? {
             guard let project = label("com.docker.compose.project") else {
                 return nil
             }
             return GroupMembership(
                 groupName: project,
                 memberName: label("com.docker.compose.service") ?? primaryName,
-                workingDirectory: label("com.docker.compose.project.working_dir")
+                workingDirectory: workingDirectory
             )
         }
+
+        /// The host addresses of a published port that `localhost` reaches on the Mac.
+        private static let localhostAddresses: Set<String> = ["0.0.0.0", "::", "127.0.0.1", "::1"]
 
         /// `Ports` is a comma-separated list of mappings, such as `0.0.0.0:5173->5173/tcp, [::]:5173->5173/tcp`.
         /// Engines list a port once for each host address, and a range as `8000-8002->8000-8002/tcp`.
         /// Ports that are exposed but not published have no `->`. The browser can open only TCP ports.
         /// A remote machine does not accept connections from the Mac on its loopback addresses.
+        /// A local port that `localhost` does not reach keeps its own address.
         func publishedPorts(remoteHost: String? = nil) -> [PublishedPort] {
-            let hostPorts = (ports ?? "").split(separator: ",").flatMap { entry -> [Int] in
+            let mappedPorts = (ports ?? "").split(separator: ",").flatMap { entry -> [(Int, String)] in
                 let mapping = entry.trimmingCharacters(in: .whitespaces)
                 guard mapping.hasSuffix("/tcp"),
                       let arrow = mapping.range(of: "->"),
                       remoteHost == nil || !Self.isLoopbackMapping(mapping),
-                      let portText = mapping[..<arrow.lowerBound].split(separator: ":").last
+                      let colon = mapping[..<arrow.lowerBound].lastIndex(of: ":")
                 else {
                     return []
                 }
+                let address = mapping[..<colon].trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
+                let host = remoteHost ?? (Self.localhostAddresses.contains(address) ? "localhost" : address)
+                let portText = mapping[mapping.index(after: colon)..<arrow.lowerBound]
                 let bounds = portText.split(separator: "-").compactMap { Int($0) }
                 switch bounds.count {
-                case 1: return bounds
-                case 2 where bounds[0] <= bounds[1]: return Array(bounds[0]...bounds[1])
+                case 1: return [(bounds[0], host)]
+                case 2 where bounds[0] <= bounds[1]: return (bounds[0]...bounds[1]).map { ($0, host) }
                 default: return []
                 }
             }
-            return Set(hostPorts).sorted().map { PublishedPort(hostPort: $0, host: remoteHost ?? "localhost") }
+            let hostsByPort = Dictionary(mappedPorts) { first, second in second == "localhost" ? second : first }
+            return hostsByPort.sorted { $0.key < $1.key }.map { PublishedPort(hostPort: $0.key, host: $0.value) }
         }
 
         private static func isLoopbackMapping(_ mapping: String) -> Bool {
@@ -118,10 +126,24 @@ enum DockerOutput {
     struct Inspection: Decodable, Equatable {
         let id: String
         let state: State
+        let config: Config?
 
         enum CodingKeys: String, CodingKey {
             case id = "Id"
             case state = "State"
+            case config = "Config"
+        }
+
+        struct Config: Decodable, Equatable {
+            let labels: [String: String]?
+
+            enum CodingKeys: String, CodingKey {
+                case labels = "Labels"
+            }
+        }
+
+        var workingDirectory: String? {
+            config?.labels?["com.docker.compose.project.working_dir"]
         }
 
         struct State: Decodable, Equatable {
@@ -161,10 +183,10 @@ enum DockerOutput {
         try decodeLines(output)
     }
 
-    /// Returns the diagnostics of each inspected container, keyed by container ID.
-    static func diagnostics(from output: String) throws -> [String: ContainerDiagnostics] {
+    /// Returns the inspection of each inspected container, keyed by container ID.
+    static func inspections(from output: String) throws -> [String: Inspection] {
         let inspections = try JSONDecoder().decode([Inspection].self, from: Data(output.utf8))
-        return Dictionary(inspections.map { ($0.id, $0.diagnostics) }) { first, _ in first }
+        return Dictionary(inspections.map { ($0.id, $0) }) { first, _ in first }
     }
 
     /// Skips a line that does not decode, so that one unexpected line does not hide a whole
@@ -191,15 +213,15 @@ enum DockerOutput {
 }
 
 extension DockerOutput.Container {
-    func containerInfo(in source: ContainerSource, diagnostics: ContainerDiagnostics = ContainerDiagnostics()) -> ContainerInfo {
+    func containerInfo(in source: ContainerSource, inspection: DockerOutput.Inspection? = nil) -> ContainerInfo {
         ContainerInfo(
             ref: ContainerRef(source: source, containerID: id),
             name: primaryName,
             image: image,
             state: ContainerState(rawValue: state) ?? .unknown,
             status: status,
-            group: composeMembership,
-            diagnostics: diagnostics,
+            group: composeMembership(workingDirectory: inspection?.workingDirectory),
+            diagnostics: inspection?.diagnostics ?? ContainerDiagnostics(),
             ports: publishedPorts(remoteHost: source.remoteHost)
         )
     }
