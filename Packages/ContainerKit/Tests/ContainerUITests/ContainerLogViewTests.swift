@@ -5,6 +5,11 @@ import Testing
 @testable import ContainerUI
 
 extension LogTextViewTests {
+    @Test func removesANSIEscapeSequences() {
+        #expect("\u{1B}[1;31mfailed\u{1B}[0m".removingANSIEscapeSequences() == "failed")
+        #expect("plain [0m text".removingANSIEscapeSequences() == "plain [0m text")
+    }
+
     @Test func keepsMoreLinesWhileTailingIsStopped() async throws {
         let runtime = StreamingRuntime()
         let source = ContainerSource(runtimeID: runtime.id, name: "test")

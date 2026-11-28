@@ -193,6 +193,10 @@ extension String {
     /// Many containers color their output with ANSI escape sequences.
     /// The log window shows plain text, so it removes them.
     func removingANSIEscapeSequences() -> String {
-        replacing(/\u{1B}\[[0-9;?]*[A-Za-z]/, with: "")
+        // Most lines have no escape character, and the regex is slow on the main thread.
+        guard utf8.contains(0x1B) else {
+            return self
+        }
+        return replacing(/\u{1B}\[[0-9;?]*[A-Za-z]/, with: "")
     }
 }

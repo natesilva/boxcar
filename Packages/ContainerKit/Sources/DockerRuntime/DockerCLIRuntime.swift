@@ -247,6 +247,9 @@ public struct DockerCLIRuntime: ContainerRuntime {
     }
 
     static let logTailLines = 500
+    /// A resumed stream asks for as many lines as the log window keeps, so that the lines
+    /// at the start of a new run are not cut off.
+    static let resumedLogTailLines = 10_000
 
     /// `docker logs --since` includes lines with exactly the given timestamp, so the
     /// stream drops its first line if that line is the last line of the earlier stream.
@@ -262,19 +265,22 @@ public struct DockerCLIRuntime: ContainerRuntime {
         }
         let since = lastLine?.split(separator: " ", maxSplits: 1).first.map(String.init)
         let sinceArguments = since.map { ["--since", $0] } ?? []
+        let tailLines = since == nil ? Self.logTailLines : Self.resumedLogTailLines
         // `docker logs` writes the container's standard error to its own standard error.
         let lines = runner.lines(
             executable,
-            arguments: ["--context", ref.source.name, "logs", "--follow", "--timestamps"] + sinceArguments + ["--tail", String(Self.logTailLines), ref.containerID],
+            arguments: ["--context", ref.source.name, "logs", "--follow", "--timestamps"] + sinceArguments + ["--tail", String(tailLines), ref.containerID],
             includeStandardError: true
         )
         return AsyncThrowingStream { continuation in
             let task = Task {
                 var cliMessage: String?
+                // Building a regex is slow, so the stream builds it one time and not for each line.
+                let timestamp = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})/
                 do {
                     var isFirstLine = true
                     for try await line in lines {
-                        guard Self.hasTimestamp(line) else {
+                        guard line.prefixMatch(of: timestamp) != nil else {
                             if !line.allSatisfy(\.isWhitespace) {
                                 cliMessage = line
                             }
@@ -296,10 +302,6 @@ public struct DockerCLIRuntime: ContainerRuntime {
             }
             continuation.onTermination = { _ in task.cancel() }
         }
-    }
-
-    private static func hasTimestamp(_ line: String) -> Bool {
-        line.prefixMatch(of: /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})/) != nil
     }
 
     public func shutdown() {

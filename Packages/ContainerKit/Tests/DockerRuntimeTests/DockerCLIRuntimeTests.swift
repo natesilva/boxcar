@@ -302,7 +302,7 @@ struct DockerCLIRuntimeTests {
             lines.append(line)
         }
 
-        #expect(runner.calls.map(\.arguments) == [["--context", "vmpal", "logs", "--follow", "--timestamps", "--since", "2026-11-24T12:00:00.123456789Z", "--tail", "500", "abc"]])
+        #expect(runner.calls.map(\.arguments) == [["--context", "vmpal", "logs", "--follow", "--timestamps", "--since", "2026-11-24T12:00:00.123456789Z", "--tail", "10000", "abc"]])
         #expect(lines == ["2026-11-24T12:00:05.000000000Z new line"])
     }
 
