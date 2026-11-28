@@ -167,11 +167,6 @@ public struct ContainerInfo: Identifiable, Hashable, Sendable {
         self.ports = ports
     }
 
-    /// The diagnostics and ports of the previous state do not apply to the new state, so they are not kept.
-    func with(state: ContainerState, status: String) -> ContainerInfo {
-        ContainerInfo(ref: ref, name: name, image: image, state: state, status: status, group: group)
-    }
-
     /// A container in the `restarting` state is in a restart loop after repeated failures.
     public var condition: ContainerCondition {
         switch state {

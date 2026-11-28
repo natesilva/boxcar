@@ -1,40 +1,41 @@
+import ContainerCore
 import Foundation
 
-/// A runtime that keeps containers in memory. It is used for previews and tests.
-public actor InMemoryRuntime: ContainerRuntime {
-    public enum Failure: LocalizedError {
+/// A runtime that keeps containers in memory.
+actor InMemoryRuntime: ContainerRuntime {
+    enum Failure: LocalizedError {
         case containerNotFound(String)
 
-        public var errorDescription: String? {
+        var errorDescription: String? {
             switch self {
             case .containerNotFound(let id): "Container \(id) not found."
             }
         }
     }
 
-    public nonisolated let id: String
-    public nonisolated let displayName: String
+    nonisolated let id: String
+    nonisolated let displayName: String
 
     private let sourceList: [ContainerSource]
     private var containerList: [ContainerInfo]
     private var subscribers: [ContainerSource: [AsyncThrowingStream<Void, any Error>.Continuation]] = [:]
 
-    public init(id: String, displayName: String, sources: [ContainerSource], containers: [ContainerInfo]) {
+    init(id: String, displayName: String, sources: [ContainerSource], containers: [ContainerInfo]) {
         self.id = id
         self.displayName = displayName
         self.sourceList = sources
         self.containerList = containers
     }
 
-    public func sources() async throws -> [ContainerSource] {
+    func sources() async throws -> [ContainerSource] {
         sourceList
     }
 
-    public func containers(in source: ContainerSource) async throws -> [ContainerInfo] {
+    func containers(in source: ContainerSource) async throws -> [ContainerInfo] {
         containerList.filter { $0.ref.source == source }
     }
 
-    public func perform(_ action: ContainerAction, on ref: ContainerRef) async throws {
+    func perform(_ action: ContainerAction, on ref: ContainerRef) async throws {
         guard let index = containerList.firstIndex(where: { $0.ref == ref }) else {
             throw Failure.containerNotFound(ref.containerID)
         }
@@ -42,7 +43,7 @@ public actor InMemoryRuntime: ContainerRuntime {
         subscribers[ref.source, default: []].forEach { $0.yield() }
     }
 
-    public func perform(_ action: ContainerAction, on group: ContainerGroupRef) async throws {
+    func perform(_ action: ContainerAction, on group: ContainerGroupRef) async throws {
         for index in containerList.indices where containerList[index].groupRef == group {
             apply(action, at: index)
         }
@@ -57,13 +58,13 @@ public actor InMemoryRuntime: ContainerRuntime {
         }
     }
 
-    public func changes(in source: ContainerSource) async -> AsyncThrowingStream<Void, any Error> {
+    func changes(in source: ContainerSource) async -> AsyncThrowingStream<Void, any Error> {
         let (stream, continuation) = AsyncThrowingStream<Void, any Error>.makeStream()
         subscribers[source, default: []].append(continuation)
         return stream
     }
 
-    public func logs(for ref: ContainerRef, after lastLine: String?) async -> AsyncThrowingStream<String, any Error> {
+    func logs(for ref: ContainerRef, after lastLine: String?) async -> AsyncThrowingStream<String, any Error> {
         let lines = (1...3).map { "\(ref.containerID) log line \($0)" }
         let newLines = lastLine.flatMap(lines.firstIndex(of:)).map { Array(lines[($0 + 1)...]) } ?? lines
         return AsyncThrowingStream { continuation in
@@ -72,13 +73,13 @@ public actor InMemoryRuntime: ContainerRuntime {
         }
     }
 
-    public func subscriberCount(for source: ContainerSource) -> Int {
+    func subscriberCount(for source: ContainerSource) -> Int {
         subscribers[source, default: []].count
     }
 }
 
 extension InMemoryRuntime {
-    public static func sample() -> InMemoryRuntime {
+    static func sample() -> InMemoryRuntime {
         let runtimeID = "sample"
         let colima = ContainerSource(runtimeID: runtimeID, name: "colima")
         let vmpal = ContainerSource(runtimeID: runtimeID, name: "vmpal")
@@ -98,5 +99,11 @@ extension InMemoryRuntime {
                 container(vmpal, "cache", "redis:7", .paused, "Up 1 hour (Paused)"),
             ]
         )
+    }
+}
+
+private extension ContainerInfo {
+    func with(state: ContainerState, status: String) -> ContainerInfo {
+        ContainerInfo(ref: ref, name: name, image: image, state: state, status: status, group: group)
     }
 }
