@@ -26,6 +26,9 @@
     "Clear" : {
       "comment" : "Toolbar button that removes all log lines from the window."
     },
+    "Copy all lines to the clipboard" : {
+      "comment" : "Tooltip of the toolbar button that copies all log lines."
+    },
     "Copy %@" : {
       "comment" : "Menu item that copies the address of a published port of a container. The value is the address, such as localhost:5173."
     },
@@ -40,6 +43,9 @@
     },
     "Follow" : {
       "comment" : "Toolbar button that shows the end of the log again and keeps the newest lines visible."
+    },
+    "Follow the newest lines" : {
+      "comment" : "Tooltip of the toolbar button that shows the end of the log again and keeps the newest lines visible."
     },
     "Loading…" : {
       "comment" : "Shown in the menu until the container list has loaded."
@@ -76,6 +82,9 @@
     },
     "Refresh" : {
       "comment" : "Menu item that reloads the container list."
+    },
+    "Remove all lines from this window" : {
+      "comment" : "Tooltip of the toolbar button that removes all log lines from the window. The container keeps its log."
     },
     "Restart" : {
       "comment" : "Menu item that restarts a container."

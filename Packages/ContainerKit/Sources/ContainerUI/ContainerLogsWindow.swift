@@ -81,18 +81,21 @@ struct ContainerLogView: View {
         }
         .navigationTitle(Text("\(containerName) (\(ref.source.name))", bundle: #bundle, comment: "Log window title. The first value is the container name. The second value is the Docker context."))
         .toolbar {
-            Button(LocalizedStringResource("Follow", bundle: #bundle, comment: "Toolbar button that shows the end of the log again and keeps the newest lines visible."), systemImage: "arrow.down.to.line") {
+            Button(LocalizedStringResource("Follow", bundle: #bundle, comment: "Toolbar button that shows the end of the log again and keeps the newest lines visible."), systemImage: "chevron.down.2") {
                 isTailing = true
             }
             .disabled(isTailing)
+            .help(Text("Follow the newest lines", bundle: #bundle, comment: "Tooltip of the toolbar button that shows the end of the log again and keeps the newest lines visible."))
             Button(LocalizedStringResource("Copy All", bundle: #bundle, comment: "Toolbar button that copies all log lines."), systemImage: "doc.on.doc") {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(lines.map(\.text).joined(separator: "\n"), forType: .string)
             }
+            .help(Text("Copy all lines to the clipboard", bundle: #bundle, comment: "Tooltip of the toolbar button that copies all log lines."))
             Button(LocalizedStringResource("Clear", bundle: #bundle, comment: "Toolbar button that removes all log lines from the window."), systemImage: "trash") {
                 lines.removeAll()
                 isTailing = true
             }
+            .help(Text("Remove all lines from this window", bundle: #bundle, comment: "Tooltip of the toolbar button that removes all log lines from the window. The container keeps its log."))
         }
         .task(id: connection) {
             await follow()
