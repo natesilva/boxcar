@@ -47,6 +47,21 @@ struct ContainerStoreTests {
         #expect(store.lastActionError == nil)
     }
 
+    @Test func failedActionKeepsItsErrorUntilItIsCleared() async {
+        let store = ContainerStore(runtimes: [InMemoryRuntime.sample()])
+        await store.refresh()
+        let ref = ContainerRef(source: store.sections[0].source, containerID: "gone")
+        let missing = ContainerInfo(ref: ref, name: "gone", image: "alpine", state: .exited, status: "Exited (0)")
+
+        await store.perform(.start, on: missing)
+        await store.refresh()
+
+        #expect(store.lastActionError == "gone: Container gone not found.")
+        #expect(store.pendingActions.isEmpty)
+        store.clearActionError()
+        #expect(store.lastActionError == nil)
+    }
+
     @Test func changeStreamRefreshesSection() async throws {
         let runtime = InMemoryRuntime.sample()
         let store = ContainerStore(runtimes: [runtime])

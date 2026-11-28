@@ -208,6 +208,12 @@ public final class ContainerStore {
         await refreshSection(group.ref.source)
     }
 
+    /// `refresh()` keeps the error, because the app refreshes each time the menu opens,
+    /// which is also when the person reads the error.
+    public func clearActionError() {
+        lastActionError = nil
+    }
+
     /// A container action is not available while its own action or an action on its group runs.
     public func isBusy(_ container: ContainerInfo) -> Bool {
         pendingActions.contains(container.ref) || container.groupRef.map(pendingGroupActions.contains) == true

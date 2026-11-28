@@ -31,6 +31,7 @@ public struct ContainerMenuContent: View {
         }
         Divider()
         Button(LocalizedStringResource("Refresh", bundle: #bundle, comment: "Menu item that reloads the container list.")) {
+            store.clearActionError()
             Task { await store.refresh() }
         }
         .keyboardShortcut("r")
