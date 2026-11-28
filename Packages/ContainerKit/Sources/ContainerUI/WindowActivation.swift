@@ -4,6 +4,8 @@ import SwiftUI
 /// A menu bar app is not active when the person chooses a menu item. A window that opens at that
 /// moment can appear behind the windows of other apps. This view waits until its window exists,
 /// then orders the window to the front and activates the app.
+/// The app does not use `NSApp.activate()`, because macOS does not guarantee that `activate()`
+/// has an effect while another app is active.
 private struct BringsWindowToFront: NSViewRepresentable {
     func makeNSView(context: Context) -> WindowObservingView {
         WindowObservingView()
@@ -19,7 +21,7 @@ private final class WindowObservingView: NSView {
         }
         Task { @MainActor in
             window.makeKeyAndOrderFront(nil)
-            NSApp.activate()
+            NSApp.activate(ignoringOtherApps: true)
         }
     }
 }

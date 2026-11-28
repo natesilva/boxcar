@@ -11,11 +11,11 @@ struct ShellMenu<Content: View>: View {
         Divider()
         Button("Settings…") {
             openSettings()
-            NSApp.activate()
+            NSApp.activate(ignoringOtherApps: true)
         }
         .keyboardShortcut(",")
         Button("About Boxcar") {
-            NSApp.activate()
+            NSApp.activate(ignoringOtherApps: true)
             NSApp.orderFrontStandardAboutPanel(options: [.credits: AboutCredits.attributedString])
         }
         Button("Quit Boxcar") {

@@ -196,7 +196,7 @@ struct ContainerMenuItem: View {
             Button(LocalizedStringResource("View Logs…", bundle: #bundle, comment: "Menu item that opens the log window of a container."), systemImage: "doc.text") {
                 openWindow(value: container.ref)
                 // An existing window for this container is not new, so it needs the activation here.
-                NSApp.activate()
+                NSApp.activate(ignoringOtherApps: true)
             }
             .labelStyle(.titleAndIcon)
             if !container.ports.isEmpty {

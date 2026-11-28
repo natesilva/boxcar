@@ -24,7 +24,7 @@ final class Updater {
     }
 
     func checkForUpdates() {
-        NSApp.activate()
+        NSApp.activate(ignoringOtherApps: true)
         controller.checkForUpdates(nil)
     }
 }
