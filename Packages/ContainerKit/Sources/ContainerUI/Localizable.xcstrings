@@ -98,6 +98,12 @@
     "Running: %lld" : {
       "comment" : "Accessibility label of a Compose project's status. The value is the number of containers that run normally."
     },
+    "Save all lines to a file" : {
+      "comment" : "Tooltip of the toolbar button that saves all log lines to a file."
+    },
+    "Save…" : {
+      "comment" : "Toolbar button that saves all log lines to a file."
+    },
     "Show in Finder" : {
       "comment" : "Tooltip of the menu item that shows the directory of a Compose project."
     },

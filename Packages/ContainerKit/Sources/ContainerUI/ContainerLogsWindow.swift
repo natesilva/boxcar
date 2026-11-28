@@ -86,6 +86,8 @@ struct ContainerLogView: View {
             }
             .disabled(isTailing)
             .help(Text("Follow the newest lines", bundle: #bundle, comment: "Tooltip of the toolbar button that shows the end of the log again and keeps the newest lines visible."))
+            Button(LocalizedStringResource("Save…", bundle: #bundle, comment: "Toolbar button that saves all log lines to a file."), systemImage: "square.and.arrow.down", action: save)
+                .help(Text("Save all lines to a file", bundle: #bundle, comment: "Tooltip of the toolbar button that saves all log lines to a file."))
             Button(LocalizedStringResource("Copy All", bundle: #bundle, comment: "Toolbar button that copies all log lines."), systemImage: "doc.on.doc") {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(lines.map(\.text).joined(separator: "\n"), forType: .string)
@@ -107,6 +109,22 @@ struct ContainerLogView: View {
 
     private var containerName: String {
         store.container(for: ref)?.name ?? ref.containerID
+    }
+
+    /// The file contains the lines at the moment the person chose to save, so the
+    /// method reads them before it shows the panel.
+    private func save() {
+        let text = lines.map { "\($0.text)\n" }.joined()
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "\(containerName).log"
+        guard panel.runModal() == .OK, let url = panel.url else {
+            return
+        }
+        do {
+            try text.write(to: url, atomically: true, encoding: .utf8)
+        } catch {
+            NSApp.presentError(error)
+        }
     }
 
     /// A stream that ended while the container ran is the stream of an earlier run.
