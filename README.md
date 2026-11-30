@@ -2,7 +2,7 @@
 
 **Boxcar** is a small Mac menu bar app that shows the current status of your Docker containers and native [Apple Containers](https://github.com/apple/container), and lets you stop and start them and tail their logs.
 
-Boxcar works with any Docker runtime or with Apple Container. It’s especially useful alongside [Docker Desktop](https://www.docker.com/products/docker-desktop/), which does not show running containers in its menu bar icon, or with alternative runtimes that don’t have a menu bar widget, like [Colima](https://colima.run), [VMPal](https://vmpal.com), or Apple Container.
+Boxcar works with any Docker runtime or with Apple Container. It’s especially useful alongside [Docker Desktop](https://www.docker.com/products/docker-desktop/), which does not show running containers in its menu bar icon, or with alternative runtimes that don’t have a menu bar widget, like [Colima](https://colima.run), [VMPal](https://vmpal.com), and Apple Container.
 
 <img src="assets/screenshots/screenshot-1.webp" alt="Boxcar in action" width="700">
 
@@ -14,8 +14,8 @@ Download [the latest release](https://github.com/natesilva/boxcar/releases/lates
 brew install --cask natesilva/tap/boxcar
 ```
 
-- The minimum supported macOS version is macOS 15 Sequoia.
-- You must have the `docker` CLI command installed to work with Docker or Docker-compatible containers. [More information here](./docs/install-docker.md).
+- Requires macOS 15 Sequoia or higher.
+- You must have the `docker` CLI command installed to work with Docker-compatible containers. [More information here](./docs/install-docker.md).
 
 ## It’s useful
 
@@ -27,7 +27,7 @@ Boxcar recognizes installed Docker contexts, so if you have more than one Docker
 
 ## Apple Container
 
-Boxcar supports [Apple Container](https://github.com/apple/container), Apple’s open source tool for creating and running Linux containers on a Mac. A few features are limited with Apple Container:
+Boxcar supports [Apple Container](https://github.com/apple/container), Apple’s open source tool for creating and running Linux containers on a Mac. A few features are not available with Apple Container:
 
 - Compose and Restart are not available.
 - A crashed container appears as stopped.
