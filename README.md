@@ -27,11 +27,10 @@ Boxcar recognizes installed Docker contexts, so if you have more than one Docker
 
 ## Apple Container
 
-Boxcar supports [Apple Container](https://github.com/apple/container), Apple’s open source tool for creating and running Linux containers on a Mac. A few Docker features are not available in Boxcar, because they aren’t available in Container:
+Boxcar supports [Apple Container](https://github.com/apple/container), Apple’s open source tool for creating and running Linux containers on a Mac. A few features are limited with Apple Container:
 
-- Compose (`docker compose`) is not available in Container.
-- Status reporting is limited, so we can’t detect a crashed container. It will show as stopped.
-- Container doesn’t directly support `restart`. Use `stop`, followed by `start` instead. We do not do this behind the scenes because there are cases like `--rm` where `restart` would work differently than Docker.
+- Compose and Restart are not available.
+- A crashed container appears as stopped.
 
 ## Yep, AI
 
