@@ -3,6 +3,14 @@
     <channel>
         <title>Boxcar</title>
         <item>
+            <title>1.8</title>
+            <pubDate>Mon, 30 Nov 2026 00:10:59 -0800</pubDate>
+            <sparkle:version>10</sparkle:version>
+            <sparkle:shortVersionString>1.8</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+            <enclosure url="https://github.com/natesilva/boxcar/releases/download/v1.8/Boxcar-1.8.zip" length="5060789" type="application/octet-stream" sparkle:edSignature="I7Eex/MyuHQXmfQmgFi3yiPiMD4e+fCK0YzAHHxmheD1H/pzSAGJ/SvCTh8Vh4uxaI2YwtpJ7drWgsBbATffBA=="/>
+        </item>
+        <item>
             <title>1.7</title>
             <pubDate>Sat, 28 Nov 2026 12:23:18 -0800</pubDate>
             <sparkle:version>9</sparkle:version>
@@ -17,14 +25,6 @@
             <sparkle:shortVersionString>1.6</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
             <enclosure url="https://github.com/natesilva/boxcar/releases/download/v1.6/Boxcar-1.6.zip" length="4976140" type="application/octet-stream" sparkle:edSignature="IbHDvWq3jCVlVo3W4FZnbVIkUgNYF4hPcjZFl97VC5KuSygZC+NJWlplOjAKRASAlCISrgupKhC8Zi1Iu+cPDw=="/>
-        </item>
-        <item>
-            <title>1.5</title>
-            <pubDate>Tue, 24 Nov 2026 20:42:46 -0800</pubDate>
-            <sparkle:version>6</sparkle:version>
-            <sparkle:shortVersionString>1.5</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
-            <enclosure url="https://github.com/natesilva/boxcar/releases/download/v1.5/Boxcar-1.5.zip" length="4876400" type="application/octet-stream" sparkle:edSignature="+3pSRSvCJkuck5FMB6AJNcRnfeGepL8us/6wpXvhOE4TEKcSTWI8iKj0KTW+Hd6RZ54UIP5qb1dFxR+TKuzwCA=="/>
         </item>
     </channel>
 </rss>
