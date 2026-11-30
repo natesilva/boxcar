@@ -1,6 +1,6 @@
 # Install the docker command
 
-Boxcar uses the `docker` command to show and control your containers. Docker Desktop, OrbStack, and Rancher Desktop include this command. If you use another container engine, such as Colima, Podman, or VMPal, install the command with [Homebrew](https://brew.sh):
+Boxcar uses the `docker` command to show and control your containers. Docker Desktop, OrbStack, and Rancher Desktop include this command. If you use a different Docker-compatible engine, such as Colima, Podman, or VMPal, install the command with [Homebrew](https://brew.sh):
 
 ```sh
 brew install docker docker-compose
