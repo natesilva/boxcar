@@ -1,4 +1,5 @@
 import AppKit
+import AppleContainerRuntime
 import ContainerCore
 import ContainerUI
 import DockerRuntime
@@ -9,8 +10,12 @@ import SwiftUI
     private let updater = Updater()
 
     init() {
-        let locator = DockerCLILocator(selection: { DockerSettings.selection() })
-        let containerStore = ContainerStore(runtimes: [DockerCLIRuntime(locator: locator)])
+        let appleContainer = AppleContainerRuntime()
+        let docker = DockerCLIRuntime(
+            locator: DockerCLILocator(selection: { DockerSettings.selection() }),
+            reportsMissingCLI: { DockerSettings.selection() != .automatic || !appleContainer.isInstalled }
+        )
+        let containerStore = ContainerStore(runtimes: [docker, appleContainer])
         store = containerStore
         Task { await containerStore.start() }
         _ = NotificationCenter.default.addObserver(forName: NSMenu.didBeginTrackingNotification, object: nil, queue: .main) { _ in

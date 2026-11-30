@@ -1,0 +1,15 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "A line of output is too long to read." : {
+      "comment" : "Error shown when the app stops reading the output of a command, such as a container log, because one line is too long."
+    },
+    "The command did not respond in time." : {
+      "comment" : "Error shown when a command takes too long."
+    },
+    "The command failed with status %@." : {
+      "comment" : "Error shown when a command fails without an error message. The value is the exit status."
+    }
+  },
+  "version" : "1.0"
+}

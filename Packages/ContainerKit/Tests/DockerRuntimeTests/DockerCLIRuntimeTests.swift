@@ -1,3 +1,4 @@
+import CommandExecution
 import ContainerCore
 import DockerRuntime
 import Foundation
@@ -310,6 +311,14 @@ struct DockerCLIRuntimeTests {
         #expect(DockerError.cliNotFound.helpURL?.path().hasSuffix("/docs/install-docker.md") == true)
         #expect(DockerError.unsupportedCLI.helpURL == nil)
         #expect(DockerError.engineNotRunning.helpURL == nil)
+    }
+
+    @Test func missingCLIListsNoSourcesWhenItIsNotReported() async throws {
+        let locator = DockerCLILocator(searchDirectories: [URL(filePath: "/test/bin")], isExecutable: { _ in false })
+
+        let sources = try await DockerCLIRuntime(locator: locator, runner: RecordingRunner(output: ""), reportsMissingCLI: { false }).sources()
+
+        #expect(sources.isEmpty)
     }
 
     @Test func missingCLIThrowsWithoutRunning() async {

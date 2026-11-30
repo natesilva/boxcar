@@ -6,6 +6,7 @@ let package = Package(
     defaultLocalization: "en",
     platforms: [.macOS(.v15)],
     products: [
+        .library(name: "AppleContainerRuntime", targets: ["AppleContainerRuntime"]),
         .library(name: "ContainerCore", targets: ["ContainerCore"]),
         .library(name: "ContainerUI", targets: ["ContainerUI"]),
         .library(name: "DockerRuntime", targets: ["DockerRuntime"]),
@@ -24,12 +25,15 @@ let package = Package(
             ]
         ),
         .target(
-            name: "DockerRuntime",
+            name: "CommandExecution",
             dependencies: [
-                "ContainerCore",
                 .product(name: "Subprocess", package: "swift-subprocess"),
             ]
         ),
+        .target(name: "DockerRuntime", dependencies: ["CommandExecution", "ContainerCore"]),
+        .target(name: "AppleContainerRuntime", dependencies: ["CommandExecution", "ContainerCore"]),
+        .testTarget(name: "AppleContainerRuntimeTests", dependencies: ["AppleContainerRuntime"]),
+        .testTarget(name: "CommandExecutionTests", dependencies: ["CommandExecution"]),
         .testTarget(name: "ContainerCoreTests", dependencies: ["ContainerCore"]),
         .testTarget(name: "ContainerUITests", dependencies: ["ContainerUI"]),
         .testTarget(name: "DockerRuntimeTests", dependencies: ["DockerRuntime"]),

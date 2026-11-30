@@ -100,6 +100,22 @@ public struct PublishedPort: Identifiable, Hashable, Sendable {
         self.hostPort = hostPort
         self.host = host
     }
+
+    /// The host addresses of a published port that `localhost` reaches on the Mac.
+    private static let localhostAddresses: Set<String> = ["0.0.0.0", "::", "127.0.0.1", "::1"]
+
+    /// The host name or address that reaches a port that listens on `address` on this Mac.
+    public static func localHost(listeningOn address: String) -> String {
+        localhostAddresses.contains(address) ? "localhost" : address
+    }
+
+    /// Returns one port for each port number, in ascending order. An engine can publish a
+    /// port on several host addresses, and then `localhost` is preferred.
+    public static func unique(_ ports: [PublishedPort]) -> [PublishedPort] {
+        Dictionary(ports.map { ($0.hostPort, $0) }) { first, second in second.host == "localhost" ? second : first }
+            .values
+            .sorted { $0.hostPort < $1.hostPort }
+    }
 }
 
 public enum HealthStatus: String, Sendable, Codable {
@@ -140,6 +156,8 @@ public struct ContainerInfo: Identifiable, Hashable, Sendable {
     public let group: GroupMembership?
     public let diagnostics: ContainerDiagnostics
     public let ports: [PublishedPort]
+    /// The actions that the runtime can perform on the container.
+    public let actions: [ContainerAction]
 
     public var id: ContainerRef { ref }
 
@@ -155,7 +173,8 @@ public struct ContainerInfo: Identifiable, Hashable, Sendable {
         status: String,
         group: GroupMembership? = nil,
         diagnostics: ContainerDiagnostics = ContainerDiagnostics(),
-        ports: [PublishedPort] = []
+        ports: [PublishedPort] = [],
+        actions: [ContainerAction] = ContainerAction.allCases
     ) {
         self.ref = ref
         self.name = name
@@ -165,6 +184,7 @@ public struct ContainerInfo: Identifiable, Hashable, Sendable {
         self.group = group
         self.diagnostics = diagnostics
         self.ports = ports
+        self.actions = actions
     }
 
     /// A container in the `restarting` state is in a restart loop after repeated failures.

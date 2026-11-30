@@ -1,12 +1,12 @@
 import DockerRuntime
 import Foundation
 
-enum DockerCommandSource: String {
+nonisolated enum DockerCommandSource: String {
     case automatic
     case custom
 }
 
-enum DockerSettings {
+nonisolated enum DockerSettings {
     static let sourceKey = "dockerCommandSource"
     static let customPathKey = "customDockerPath"
 

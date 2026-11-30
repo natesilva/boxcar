@@ -33,8 +33,8 @@ public enum CommandError: LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case .failed(let message): message
-        case .timedOut: String(localized: "The command did not respond in time.", bundle: #bundle, comment: "Error shown when a docker command takes too long.")
-        case .lineTooLong: String(localized: "A line of output is too long to read.", bundle: #bundle, comment: "Error shown when the app stops reading the output of a docker command, such as a container log, because one line is too long.")
+        case .timedOut: String(localized: "The command did not respond in time.", bundle: #bundle, comment: "Error shown when a command takes too long.")
+        case .lineTooLong: String(localized: "A line of output is too long to read.", bundle: #bundle, comment: "Error shown when the app stops reading the output of a command, such as a container log, because one line is too long.")
         }
     }
 }
@@ -126,7 +126,7 @@ public struct SubprocessCommandRunner: CommandRunner {
     private static func failure(_ status: TerminationStatus, standardError: String) -> CommandError {
         let firstLine = standardError.split(whereSeparator: \.isNewline).first.map(String.init)
         let statusDescription = String(describing: status)
-        return .failed(message: firstLine ?? String(localized: "The command failed with status \(statusDescription).", bundle: #bundle, comment: "Error shown when a docker command fails without an error message. The value is the exit status."))
+        return .failed(message: firstLine ?? String(localized: "The command failed with status \(statusDescription).", bundle: #bundle, comment: "Error shown when a command fails without an error message. The value is the exit status."))
     }
 }
 

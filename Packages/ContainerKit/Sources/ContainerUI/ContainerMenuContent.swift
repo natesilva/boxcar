@@ -207,7 +207,7 @@ struct ContainerMenuItem: View {
                 PortMenuItems(ports: container.ports)
             }
             Divider()
-            ForEach(ContainerAction.allCases, id: \.self) { action in
+            ForEach(container.actions, id: \.self) { action in
                 Button(action.title) {
                     Task { await store.perform(action, on: container) }
                 }

@@ -4,9 +4,6 @@
     "A Docker CLI is required. The current command is not supported." : {
       "comment" : "Error shown when the docker command does not list its contexts in the Docker CLI's format, for example because it is Podman."
     },
-    "A line of output is too long to read." : {
-      "comment" : "Error shown when the app stops reading the output of a docker command, such as a container log, because one line is too long."
-    },
     "Cannot connect to %@" : {
       "comment" : "Error shown under a Docker context on another machine when the app cannot connect to it. The value is the host name."
     },
@@ -15,12 +12,6 @@
     },
     "Not running" : {
       "comment" : "Error shown under a Docker context whose engine does not accept connections, for example because its app was quit."
-    },
-    "The command did not respond in time." : {
-      "comment" : "Error shown when a docker command takes too long."
-    },
-    "The command failed with status %@." : {
-      "comment" : "Error shown when a docker command fails without an error message. The value is the exit status."
     },
     "The docker CLI was not found." : {
       "comment" : "Error shown when the app cannot find the docker executable."

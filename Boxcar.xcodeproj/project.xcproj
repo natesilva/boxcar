@@ -58,6 +58,9 @@
       ],
       "package-product-members": [
         {
+          "product-name": "AppleContainerRuntime",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
           "product-name": "ContainerCore",
           "build-phase": { "build-phase": "frameworks" },
         }, {

@@ -80,9 +80,6 @@ enum DockerOutput {
             )
         }
 
-        /// The host addresses of a published port that `localhost` reaches on the Mac.
-        private static let localhostAddresses: Set<String> = ["0.0.0.0", "::", "127.0.0.1", "::1"]
-
         /// `Ports` is a comma-separated list of mappings, such as `0.0.0.0:5173->5173/tcp, [::]:5173->5173/tcp`.
         /// Engines list a port once for each host address, and a range as `8000-8002->8000-8002/tcp`.
         /// Ports that are exposed but not published have no `->`. The browser can open only TCP ports.
@@ -99,7 +96,7 @@ enum DockerOutput {
                     return []
                 }
                 let address = mapping[..<colon].trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
-                let host = remoteHost ?? (Self.localhostAddresses.contains(address) ? "localhost" : address)
+                let host = remoteHost ?? PublishedPort.localHost(listeningOn: String(address))
                 let portText = mapping[mapping.index(after: colon)..<arrow.lowerBound]
                 let bounds = portText.split(separator: "-").compactMap { Int($0) }
                 switch bounds.count {
@@ -108,8 +105,7 @@ enum DockerOutput {
                 default: return []
                 }
             }
-            let hostsByPort = Dictionary(mappedPorts) { first, second in second == "localhost" ? second : first }
-            return hostsByPort.sorted { $0.key < $1.key }.map { PublishedPort(hostPort: $0.key, host: $0.value) }
+            return PublishedPort.unique(mappedPorts.map { PublishedPort(hostPort: $0.0, host: $0.1) })
         }
 
         private static func isLoopbackMapping(_ mapping: String) -> Bool {

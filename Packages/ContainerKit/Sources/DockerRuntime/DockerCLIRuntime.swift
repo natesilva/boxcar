@@ -1,3 +1,4 @@
+import CommandExecution
 import ContainerCore
 import Foundation
 
@@ -67,6 +68,9 @@ public struct DockerCLIRuntime: ContainerRuntime {
     /// Reports whether anything exists at a path. The default reads the attributes of a symlink
     /// itself, so a symlink with a missing target counts as existing.
     private let entryExists: @Sendable (String) -> Bool
+    /// Whether `sources()` fails if the docker CLI is not installed. If the app has another
+    /// engine, a person does not need the CLI, and the error would only be noise.
+    private let reportsMissingCLI: @Sendable () -> Bool
 
     private static let listTimeout: Duration = .seconds(15)
     /// `docker stop` waits up to 10 seconds before it kills the container, so actions need a longer timeout.
@@ -79,16 +83,21 @@ public struct DockerCLIRuntime: ContainerRuntime {
         runner: any CommandRunner = SubprocessCommandRunner(),
         now: @escaping @Sendable () -> Date = { Date() },
         eventProcessTimeout: Duration? = nil,
-        entryExists: @escaping @Sendable (String) -> Bool = { (try? FileManager.default.attributesOfItem(atPath: $0)) != nil }
+        entryExists: @escaping @Sendable (String) -> Bool = { (try? FileManager.default.attributesOfItem(atPath: $0)) != nil },
+        reportsMissingCLI: @escaping @Sendable () -> Bool = { true }
     ) {
         self.locator = locator
         self.runner = runner
         self.now = now
         self.eventProcessTimeout = eventProcessTimeout ?? .seconds(Self.eventWindowSeconds + 30)
         self.entryExists = entryExists
+        self.reportsMissingCLI = reportsMissingCLI
     }
 
     public func sources() async throws -> [ContainerSource] {
+        if locator.locate() == nil && !reportsMissingCLI() {
+            return []
+        }
         let output = try await docker(["context", "ls", "--format", "json"], timeout: Self.listTimeout)
         let contexts: [DockerOutput.Context]
         do {

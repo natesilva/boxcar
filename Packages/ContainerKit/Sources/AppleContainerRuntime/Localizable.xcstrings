@@ -1,0 +1,27 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Not running" : {
+      "comment" : "Error shown under Apple Container when its service does not run."
+    },
+    "Running" : {
+      "comment" : "Status of a container that runs."
+    },
+    "Stopped" : {
+      "comment" : "Status of a container that is stopped."
+    },
+    "Stopping" : {
+      "comment" : "Status of a container that is about to stop."
+    },
+    "The container CLI was not found." : {
+      "comment" : "Error shown when the app cannot find the container executable."
+    },
+    "This version of the container command is not supported." : {
+      "comment" : "Error shown when the app cannot read the output of the container command."
+    },
+    "Unknown" : {
+      "comment" : "Status of a container whose state the engine does not know."
+    }
+  },
+  "version" : "1.0"
+}
