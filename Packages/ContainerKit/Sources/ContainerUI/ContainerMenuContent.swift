@@ -83,7 +83,7 @@ extension ContainerMenuContent {
             ForEach(section.items) { item in
                 switch item {
                 case .container(let container):
-                    ContainerMenuItem(store: store, container: container, title: container.name)
+                    ContainerMenuItem(store: store, container: container, title: containerMenuTitle(container.name))
                 case .group(let group):
                     ContainerGroupMenu(store: store, group: group)
                 }
@@ -99,7 +99,7 @@ struct ContainerGroupMenu: View {
     var body: some View {
         Menu {
             ForEach(group.containers) { container in
-                ContainerMenuItem(store: store, container: container, title: container.memberName)
+                ContainerMenuItem(store: store, container: container, title: containerMenuTitle(container.memberName))
             }
             if let workingDirectory = group.workingDirectory {
                 Divider()
@@ -196,6 +196,18 @@ struct PortMenuItems: View {
     }
 }
 
+/// Returns the first 8 characters of `name` followed by `…` when `name` is a UUID,
+/// and `name` unchanged otherwise.
+func containerMenuTitle(_ name: String) -> String {
+    UUID(uuidString: name) != nil ? String(name.prefix(8)) + "…" : name
+}
+
+/// Writes `name` to `pasteboard`, replacing its current contents.
+func copyContainerName(_ name: String, to pasteboard: NSPasteboard = .general) {
+    pasteboard.clearContents()
+    pasteboard.setString(name, forType: .string)
+}
+
 extension URL {
     /// The path with `~` for the home directory, as Finder and Terminal show it.
     var abbreviatedPath: String {
@@ -219,6 +231,10 @@ struct ContainerMenuItem: View {
                 openWindow(value: container.ref)
                 // An existing window for this container is not new, so it needs the activation here.
                 NSApp.activate(ignoringOtherApps: true)
+            }
+            .labelStyle(.titleAndIcon)
+            Button(LocalizedStringResource("Copy Name", bundle: #bundle, comment: "Menu item that copies the container's name to the clipboard."), systemImage: "doc.on.doc") {
+                copyContainerName(container.name)
             }
             .labelStyle(.titleAndIcon)
             if !container.ports.isEmpty {
