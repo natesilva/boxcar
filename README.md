@@ -1,6 +1,6 @@
 # Boxcar
 
-**Boxcar** is a small Mac-native menu bar app that shows the current status of your Docker containers and native [Apple Containers](https://github.com/apple/container), and lets you stop and start them and tail their logs.
+**Boxcar** is a small Mac menu bar app that shows the current status of your Docker containers and native [Apple Containers](https://github.com/apple/container), and lets you stop and start them and tail their logs.
 
 Boxcar works with any Docker runtime or with Apple Container. It’s especially useful alongside [Docker Desktop](https://www.docker.com/products/docker-desktop/), which does not show running containers in its menu bar icon, or with alternative runtimes that don’t have a menu bar widget, like [Colima](https://colima.run), [VMPal](https://vmpal.com), or Apple Container.
 
