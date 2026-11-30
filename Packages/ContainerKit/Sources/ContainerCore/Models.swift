@@ -60,7 +60,7 @@ public struct ContainerRef: Hashable, Sendable, Codable {
     }
 }
 
-/// A named set of containers that a runtime controls together, such as a Docker Compose project.
+/// A named set of containers, such as a Compose project. Some runtimes can control a group as a whole.
 public struct ContainerGroupRef: Hashable, Sendable {
     public let source: ContainerSource
     public let name: String
@@ -77,11 +77,19 @@ public struct GroupMembership: Hashable, Sendable {
     public let memberName: String
     /// The path of the directory that holds the group's definition, such as a Compose file.
     public let workingDirectory: String?
+    /// The actions that the runtime can perform on the whole group.
+    public let actions: [ContainerAction]
 
-    public init(groupName: String, memberName: String, workingDirectory: String? = nil) {
+    public init(
+        groupName: String,
+        memberName: String,
+        workingDirectory: String? = nil,
+        actions: [ContainerAction] = ContainerAction.allCases
+    ) {
         self.groupName = groupName
         self.memberName = memberName
         self.workingDirectory = workingDirectory
+        self.actions = actions
     }
 }
 

@@ -101,16 +101,18 @@ struct ContainerGroupMenu: View {
             ForEach(group.containers) { container in
                 ContainerMenuItem(store: store, container: container, title: container.memberName)
             }
-            Divider()
             if let workingDirectory = group.workingDirectory {
-                WorkingDirectoryMenuItem(directory: workingDirectory, remoteHost: group.ref.source.remoteHost)
                 Divider()
+                WorkingDirectoryMenuItem(directory: workingDirectory, remoteHost: group.ref.source.remoteHost)
             }
-            ForEach(ContainerAction.allCases, id: \.self) { action in
-                Button(action.groupTitle) {
-                    Task { await store.perform(action, on: group) }
+            if !group.actions.isEmpty {
+                Divider()
+                ForEach(group.actions, id: \.self) { action in
+                    Button(action.groupTitle) {
+                        Task { await store.perform(action, on: group) }
+                    }
+                    .disabled(!group.allows(action) || store.pendingGroupActions.contains(group.ref))
                 }
-                .disabled(!group.allows(action) || store.pendingGroupActions.contains(group.ref))
             }
         } label: {
             Label {

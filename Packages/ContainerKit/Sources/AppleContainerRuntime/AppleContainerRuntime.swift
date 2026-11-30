@@ -78,7 +78,8 @@ public struct AppleContainerRuntime: ContainerRuntime {
         _ = try await container([command, ref.containerID], timeout: Self.actionTimeout)
     }
 
-    /// The runtime reports no groups, so the app has no group to act on.
+    /// Apple Container cannot control a project as a whole, so the runtime reports
+    /// no group actions.
     public func perform(_ action: ContainerAction, on group: ContainerGroupRef) async throws {
         throw CocoaError(.featureUnsupported)
     }

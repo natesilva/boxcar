@@ -19,8 +19,20 @@ struct AppleContainerRuntimeTests {
     }
 
     /// The output of container 1.7.1, without the fields that the runtime does not read.
-    private static func json(id: String, state: String = "running", created: String = "2026-11-30T05:57:13Z", ports: String = "") -> String {
-        #"{"configuration":{"creationDate":"\#(created)","id":"\#(id)","image":{"reference":"docker.io/library/alpine:3.22"},"labels":{},"publishedPorts":[\#(ports)]},"id":"\#(id)","status":{"networks":[],"state":"\#(state)"}}"#
+    private static func json(
+        id: String,
+        state: String = "running",
+        created: String = "2026-11-30T05:57:13Z",
+        labels: [String: String] = [:],
+        ports: String = ""
+    ) -> String {
+        let labelFields = labels.map { #""\#($0.key)":"\#($0.value)""# }.joined(separator: ",")
+        return #"{"configuration":{"creationDate":"\#(created)","id":"\#(id)","image":{"reference":"docker.io/library/alpine:3.22"},"labels":{\#(labelFields)},"publishedPorts":[\#(ports)]},"id":"\#(id)","status":{"networks":[],"state":"\#(state)"}}"#
+    }
+
+    private func membership(labels: [String: String]) async throws -> GroupMembership? {
+        let runner = StubRunner { _ in "[\(Self.json(id: "shop-db", labels: labels))]" }
+        return try await makeRuntime(runner: runner).containers(in: source).first?.group
     }
 
     @Test(arguments: [(true, ["Apple Container"]), (false, [])])
@@ -69,6 +81,72 @@ struct AppleContainerRuntimeTests {
         #expect(containers.map(\.name) == ["a", "b", "old"])
     }
 
+    @Test(arguments: [
+        ("com.docker.compose.project", "com.docker.compose.service"),
+        ("com.compose.project", "com.compose.service"),
+        ("com.apple.container.compose.project", "com.apple.container.compose.service"),
+        ("mdocker.project", "mdocker.service"),
+    ])
+    func containersJoinTheProjectOfTheirLabels(projectLabel: String, serviceLabel: String) async throws {
+        let group = try await membership(labels: [projectLabel: "shop", serviceLabel: "db"])
+
+        #expect(group == GroupMembership(groupName: "shop", memberName: "db", actions: []))
+    }
+
+    @Test(arguments: [
+        "com.docker.compose.project",
+        "com.compose.project",
+        "com.apple.container.compose.project",
+        "opossum.project",
+        "mdocker.project",
+    ])
+    func groupMembersWithoutAServiceLabelKeepTheContainerName(projectLabel: String) async throws {
+        let group = try await membership(labels: [projectLabel: "shop"])
+
+        #expect(group == GroupMembership(groupName: "shop", memberName: "shop-db", actions: []))
+    }
+
+    @Test func containersWithoutAProjectLabelHaveNoGroup() async throws {
+        let group = try await membership(labels: ["com.docker.compose.service": "db", "com.example.project": "shop"])
+
+        #expect(group == nil)
+    }
+
+    @Test func containersUseTheFirstLabelSet() async throws {
+        let group = try await membership(labels: ["com.docker.compose.project": "shop", "mdocker.project": "store"])
+
+        #expect(group?.groupName == "shop")
+    }
+
+    @Test func containersIgnoreTheServiceLabelOfAnotherSet() async throws {
+        let group = try await membership(labels: ["com.docker.compose.project": "shop", "mdocker.service": "db"])
+
+        #expect(group?.memberName == "shop-db")
+    }
+
+    @Test(arguments: [
+        (["com.apple.container.compose.project.working-directory": "/Users/test/shop"], "/Users/test/shop"),
+        ([:], nil),
+    ])
+    func containersReportTheFolderLabel(folderLabels: [String: String], folder: String?) async throws {
+        let labels = folderLabels.merging(["com.apple.container.compose.project": "shop"]) { first, _ in first }
+
+        let group = try await membership(labels: labels)
+
+        #expect(group?.workingDirectory == folder)
+    }
+
+    @Test func containersIgnoreTheFolderLabelOfAnotherSet() async throws {
+        let group = try await membership(labels: [
+            "com.docker.compose.project": "shop",
+            "com.docker.compose.project.working_dir": "/Users/test/shop",
+            "com.apple.container.compose.project.working-directory": "/Users/test/shop",
+        ])
+
+        #expect(group != nil)
+        #expect(group?.workingDirectory == nil)
+    }
+
     @Test func containersRejectAnotherOutputFormat() async {
         let runner = StubRunner { _ in #"[{"status":"running"}]"# }
 
@@ -114,6 +192,16 @@ struct AppleContainerRuntimeTests {
 
         await #expect(throws: CocoaError.self) {
             try await makeRuntime(runner: runner).perform(.restart, on: ref)
+        }
+        #expect(runner.arguments.isEmpty)
+    }
+
+    @Test(arguments: ContainerAction.allCases)
+    func groupActionRunsNoCommand(action: ContainerAction) async {
+        let runner = StubRunner { _ in "" }
+
+        await #expect(throws: CocoaError.self) {
+            try await makeRuntime(runner: runner).perform(action, on: ContainerGroupRef(source: source, name: "shop"))
         }
         #expect(runner.arguments.isEmpty)
     }

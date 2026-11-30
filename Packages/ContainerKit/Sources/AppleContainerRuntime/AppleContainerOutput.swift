@@ -11,6 +11,7 @@ enum AppleContainerOutput {
         struct Configuration: Decodable {
             let creationDate: String
             let image: Image
+            let labels: [String: String]
             let publishedPorts: [Port]
         }
 
@@ -38,6 +39,7 @@ enum AppleContainerOutput {
                 image: configuration.image.reference,
                 state: state,
                 status: description,
+                group: ComposeLabelSet.all.lazy.compactMap { $0.membership(of: id, labels: configuration.labels) }.first,
                 ports: publishedPorts,
                 actions: [.start, .stop]
             )

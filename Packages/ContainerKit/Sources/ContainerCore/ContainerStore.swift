@@ -60,6 +60,13 @@ public struct ContainerGroup: Identifiable, Equatable, Sendable {
         }
     }
 
+    /// The actions that the runtime can perform on the whole group.
+    public var actions: [ContainerAction] {
+        ContainerAction.allCases.filter { action in
+            containers.contains { $0.group?.actions.contains(action) == true }
+        }
+    }
+
     public func allows(_ action: ContainerAction) -> Bool {
         containers.contains { $0.state.allows(action) }
     }

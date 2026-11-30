@@ -85,6 +85,27 @@ struct ContainerGroupTests {
         #expect(ContainerGroup(ref: ref, containers: [container("db", .running, group: "shop")]).workingDirectory == nil)
     }
 
+    @Test(arguments: [ContainerAction.allCases, []])
+    func groupHasTheActionsOfItsMembers(actions: [ContainerAction]) {
+        let member = ContainerInfo(
+            ref: ContainerRef(source: source, containerID: "app"),
+            name: "app",
+            image: "alpine",
+            state: .running,
+            status: "",
+            group: GroupMembership(groupName: "shop", memberName: "app", actions: actions)
+        )
+        let group = ContainerGroup(ref: ContainerGroupRef(source: source, name: "shop"), containers: [member])
+
+        #expect(group.actions == actions)
+    }
+
+    @Test func groupMembershipHasAllActionsByDefault() {
+        let group = ContainerGroup(ref: ContainerGroupRef(source: source, name: "shop"), containers: [container("app", .running, group: "shop")])
+
+        #expect(group.actions == ContainerAction.allCases)
+    }
+
     @Test func publishedPortHasLocalAddressAndURL() {
         let port = PublishedPort(hostPort: 5173)
 
