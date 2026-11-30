@@ -15,6 +15,11 @@ enum DockerOutput {
             case endpoint = "DockerEndpoint"
         }
 
+        /// Docker Desktop names the context that it creates on a Mac `desktop-linux`.
+        var displayName: String {
+            name == "desktop-linux" ? "Docker Desktop" : name
+        }
+
         /// The socket path of a `unix://` endpoint. Other endpoint types have no local path.
         var socketPath: String? {
             guard let endpoint, let url = URL(string: endpoint), url.scheme == "unix" else {

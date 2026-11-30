@@ -22,6 +22,14 @@ struct DockerCLIRuntimeTests {
         #expect(runner.calls == [RecordingRunner.Call(executable: docker, arguments: ["context", "ls", "--format", "json"])])
     }
 
+    @Test func sourcesShowTheDockerDesktopContextByItsProductName() async throws {
+        let runner = RecordingRunner(output: #"{"Name":"desktop-linux"}"#)
+
+        let sources = try await makeRuntime(runner: runner).sources()
+
+        #expect(sources == [ContainerSource(runtimeID: "docker", name: "desktop-linux", displayName: "Docker Desktop")])
+    }
+
     @Test func sourcesCarryTheHostOfARemoteContext() async throws {
         let runner = RecordingRunner(output: #"{"Name":"build","DockerEndpoint":"ssh://deploy@build.example.com"}"#)
 

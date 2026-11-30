@@ -79,7 +79,7 @@ struct ContainerLogView: View {
                 .background(.bar)
             }
         }
-        .navigationTitle(Text("\(containerName) (\(ref.source.name))", bundle: #bundle, comment: "Log window title. The first value is the container name. The second value is the Docker context."))
+        .navigationTitle(Text("\(containerName) (\(ref.source.displayName))", bundle: #bundle, comment: "Log window title. The first value is the container name. The second value is the Docker context."))
         .toolbar {
             Button(LocalizedStringResource("Follow", bundle: #bundle, comment: "Toolbar button that shows the end of the log again and keeps the newest lines visible."), systemImage: "chevron.down.2") {
                 isTailing = true

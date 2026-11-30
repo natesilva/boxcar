@@ -17,6 +17,35 @@ struct ContainerStoreTests {
         #expect(store.sections[1].containers.map(\.name) == ["cache"])
     }
 
+    @Test func refreshSortsSourcesByDisplayNameWithoutRegardToCase() async {
+        let sources = [
+            ContainerSource(runtimeID: "sample", name: "vmpal"),
+            ContainerSource(runtimeID: "sample", name: "desktop-linux", displayName: "Docker Desktop"),
+            ContainerSource(runtimeID: "sample", name: "Colima"),
+        ]
+        let store = ContainerStore(runtimes: [InMemoryRuntime(id: "sample", displayName: "Sample", sources: sources, containers: [])])
+
+        await store.refresh()
+
+        #expect(store.sections.map(\.source.displayName) == ["Colima", "Docker Desktop", "vmpal"])
+    }
+
+    @Test func sourcesWithoutContainersAreOmittable() async {
+        let store = ContainerStore(runtimes: [FailingRuntime(failingSource: "broken")])
+
+        await store.refresh()
+
+        #expect(store.sections.map(\.isOmittable) == [true, true])
+    }
+
+    @Test func sourcesWithContainersAreNotOmittable() async {
+        let store = ContainerStore(runtimes: [InMemoryRuntime.sample()])
+
+        await store.refresh()
+
+        #expect(store.sections.map(\.isOmittable) == [false, false])
+    }
+
     @Test func sectionRefreshWithUnchangedContainersDoesNotNotifyObservers() async throws {
         let store = ContainerStore(runtimes: [InMemoryRuntime.sample()])
         await store.refresh()
@@ -116,9 +145,9 @@ struct ContainerStoreTests {
 
         await store.refresh()
 
-        #expect(store.sections.map(\.source.name) == ["ok", "broken"])
-        #expect(store.sections[0].errorMessage == nil)
-        #expect(store.sections[1].errorMessage == "Engine not reachable.")
+        #expect(store.sections.map(\.source.name) == ["broken", "ok"])
+        #expect(store.sections[0].errorMessage == "Engine not reachable.")
+        #expect(store.sections[1].errorMessage == nil)
     }
 
     @Test func olderRefreshDoesNotReplaceNewerResults() async {
@@ -164,13 +193,13 @@ struct ContainerStoreTests {
         let refresh = Task { await store.refresh() }
         #expect(await eventually { await runtime.pendingCount == 2 })
         #expect(store.hasLoaded)
-        #expect(store.sections.map(\.source.name) == ["slow", "fast"])
+        #expect(store.sections.map(\.source.name) == ["fast", "slow"])
         #expect(store.sections.map(\.isLoading) == [true, true])
 
         await runtime.answer(source: "fast", containerName: "web")
 
-        #expect(await eventually { store.sections.map(\.isLoading) == [true, false] })
-        #expect(store.sections[1].containers.map(\.name) == ["web"])
+        #expect(await eventually { store.sections.map(\.isLoading) == [false, true] })
+        #expect(store.sections[0].containers.map(\.name) == ["web"])
         await runtime.answer(source: "slow", containerName: "db")
         await refresh.value
         #expect(store.sections.map(\.isLoading) == [false, false])
@@ -221,7 +250,7 @@ struct ContainerStoreTests {
 
         await store.refresh()
 
-        #expect(store.sections.map(\.errorDetail) == [nil, "Connection refused."])
+        #expect(store.sections.map(\.errorDetail) == ["Connection refused.", nil])
     }
 
     @Test func errorSectionCarriesTheHelpURL() async {
@@ -240,6 +269,7 @@ struct ContainerStoreTests {
         #expect(store.sections.count == 1)
         #expect(store.sections[0].source.name == "Failing")
         #expect(store.sections[0].errorMessage == "Engine not reachable.")
+        #expect(!store.sections[0].isOmittable)
     }
 }
 

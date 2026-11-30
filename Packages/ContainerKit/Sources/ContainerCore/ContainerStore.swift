@@ -11,27 +11,34 @@ public struct ContainerSection: Identifiable, Equatable, Sendable {
     public internal(set) var helpURL: URL? = nil
     /// Whether the section waits for its first result.
     public internal(set) var isLoading = false
+    /// Whether the section reports that a runtime could not list its sources.
+    public internal(set) var isRuntimeFailure = false
 
     public var id: ContainerSource.ID { source.id }
 
+    /// Whether a menu that omits sources without containers can omit this section.
+    /// A runtime failure stays visible, because no other section reports it.
+    public var isOmittable: Bool { containers.isEmpty && !isRuntimeFailure }
+
     /// The section's containers, with the members of each group collected into one item.
-    /// Each group takes the position of its first member, so the runtime's order is kept.
+    /// The items are sorted by name, and the members of a group by member name.
+    /// A second sort key keeps the order the same when two names are equal.
     public var items: [ContainerSectionItem] {
-        var items: [ContainerSectionItem] = []
-        var groupIndex: [ContainerGroupRef: Int] = [:]
-        for container in containers {
-            guard let groupRef = container.groupRef else {
-                items.append(.container(container))
-                continue
+        let containersByGroup = Dictionary(grouping: containers, by: \.groupRef)
+        let items = containersByGroup.flatMap { groupRef, members -> [ContainerSectionItem] in
+            guard let groupRef else {
+                return members.map(ContainerSectionItem.container)
             }
-            if let index = groupIndex[groupRef], case .group(let group) = items[index] {
-                items[index] = .group(ContainerGroup(ref: groupRef, containers: group.containers + [container]))
-            } else {
-                groupIndex[groupRef] = items.count
-                items.append(.group(ContainerGroup(ref: groupRef, containers: [container])))
-            }
+            let sortedMembers = members.sorted(using: [
+                KeyPathComparator(\ContainerInfo.memberName, comparator: .localizedStandard),
+                KeyPathComparator(\ContainerInfo.name, comparator: .localizedStandard),
+            ])
+            return [.group(ContainerGroup(ref: groupRef, containers: sortedMembers))]
         }
-        return items
+        return items.sorted(using: [
+            KeyPathComparator(\ContainerSectionItem.name, comparator: .localizedStandard),
+            KeyPathComparator(\ContainerSectionItem.kindOrder),
+        ])
     }
 }
 
@@ -71,6 +78,21 @@ public enum ContainerSectionItem: Identifiable, Equatable, Sendable {
         switch self {
         case .container(let container): .container(container.ref)
         case .group(let group): .group(group.ref)
+        }
+    }
+
+    public var name: String {
+        switch self {
+        case .container(let container): container.name
+        case .group(let group): group.ref.name
+        }
+    }
+
+    /// Places a group before a container of the same name.
+    fileprivate var kindOrder: Int {
+        switch self {
+        case .group: 0
+        case .container: 1
         }
     }
 }
@@ -138,7 +160,7 @@ public final class ContainerStore {
         return await runtime.logs(for: ref, after: lastLine)
     }
 
-    /// Lists the sources and then loads them in parallel. Each section shows its result
+    /// Lists the sources, sorted by display name, and then loads them in parallel. Each section shows its result
     /// when it arrives, so a slow or unreachable source does not delay the others.
     /// Until then, the section keeps its earlier result.
     public func refresh() async {
@@ -152,13 +174,16 @@ public final class ContainerStore {
                 listedSections += sources.map { ContainerSection(source: $0, containers: [], errorMessage: nil, isLoading: true) }
             } catch {
                 let source = ContainerSource(runtimeID: runtime.id, name: runtime.displayName)
-                listedSections.append(Self.errorSection(for: source, error))
+                var section = Self.errorSection(for: source, error)
+                section.isRuntimeFailure = true
+                listedSections.append(section)
             }
         }
         guard load > sourceListLoad else {
             return
         }
         sourceListLoad = load
+        listedSections.sort(using: KeyPathComparator(\ContainerSection.source.displayName, comparator: .localizedStandard))
         let updatedSections = listedSections.map { listed in
             listed.isLoading ? sections.first { $0.source == listed.source } ?? listed : listed
         }

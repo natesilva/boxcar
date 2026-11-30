@@ -5,37 +5,58 @@ import Testing
 struct ContainerGroupTests {
     private let source = ContainerSource(runtimeID: "memory", name: "local")
 
-    private func container(_ name: String, _ state: ContainerState, group: String? = nil) -> ContainerInfo {
+    private func container(_ name: String, _ state: ContainerState, group: String? = nil, memberName: String? = nil) -> ContainerInfo {
         ContainerInfo(
             ref: ContainerRef(source: source, containerID: name),
             name: name,
             image: "alpine",
             state: state,
             status: "",
-            group: group.map { GroupMembership(groupName: $0, memberName: "\(name)-service") }
+            group: group.map { GroupMembership(groupName: $0, memberName: memberName ?? "\(name)-service") }
         )
     }
 
-    @Test func itemsCollectGroupMembersAtTheFirstMembersPosition() {
-        let section = ContainerSection(
-            source: source,
-            containers: [
-                container("solo", .running),
-                container("app", .running, group: "shop"),
-                container("other", .exited),
-                container("db", .exited, group: "shop"),
-            ],
-            errorMessage: nil
-        )
-
-        let summary = section.items.map { item -> String in
+    private func summary(of containers: [ContainerInfo]) -> [String] {
+        ContainerSection(source: source, containers: containers, errorMessage: nil).items.map { item in
             switch item {
             case .container(let container): container.name
             case .group(let group): "\(group.ref.name)[\(group.containers.map(\.name).joined(separator: ","))]"
             }
         }
+    }
 
-        #expect(summary == ["solo", "shop[app,db]", "other"])
+    @Test func itemsCollectGroupMembersAndSortGroupsWithSingleContainers() {
+        let containers = [
+            container("solo", .running),
+            container("db", .exited, group: "shop"),
+            container("Other", .exited),
+            container("app", .running, group: "shop"),
+        ]
+
+        #expect(summary(of: containers) == ["Other", "shop[app,db]", "solo"])
+    }
+
+    @Test func itemsCompareNumbersInNamesByValue() {
+        let containers = [container("web-10", .running), container("web-2", .running)]
+
+        #expect(summary(of: containers) == ["web-2", "web-10"])
+    }
+
+    @Test func groupMembersAreSortedByMemberNameAndThenByName() {
+        let containers = [
+            container("a", .running, group: "shop", memberName: "web"),
+            container("shop-db-10", .running, group: "shop", memberName: "db"),
+            container("z", .running, group: "shop", memberName: "api"),
+            container("shop-db-2", .running, group: "shop", memberName: "db"),
+        ]
+
+        #expect(summary(of: containers) == ["shop[z,shop-db-2,shop-db-10,a]"])
+    }
+
+    @Test func groupComesBeforeAContainerOfTheSameName() {
+        let containers = [container("shop", .running), container("app", .running, group: "shop")]
+
+        #expect(summary(of: containers) == ["shop[app]", "shop"])
     }
 
     @Test func groupAllowsActionWhenAnyMemberAllowsIt() {

@@ -69,7 +69,7 @@
       "comment" : "Shown in the menu when there is no Docker context to list."
     },
     "No containers" : {
-      "comment" : "Shown under a Docker context that has no containers."
+      "comment" : "Shown under a container engine that has no containers, or in the menu when all engines without containers are hidden."
     },
     "Open %@" : {
       "comment" : "Menu item that opens a published port of a container in the browser. The value is the address, such as localhost:5173."

@@ -9,6 +9,7 @@ nonisolated enum DockerCommandSource: String {
 nonisolated enum DockerSettings {
     static let sourceKey = "dockerCommandSource"
     static let customPathKey = "customDockerPath"
+    static let hideEmptyContextsKey = "hideEmptyContexts"
 
     static func selection(defaults: UserDefaults = .standard) -> DockerCLISelection {
         let source = defaults.string(forKey: sourceKey).flatMap(DockerCommandSource.init) ?? .automatic

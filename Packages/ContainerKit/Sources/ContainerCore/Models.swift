@@ -35,14 +35,17 @@ public enum ContainerAction: Sendable, CaseIterable {
 public struct ContainerSource: Identifiable, Hashable, Sendable, Codable {
     public let runtimeID: String
     public let name: String
+    /// The name that the app shows to a person.
+    public let displayName: String
     /// The host name of the engine, if the engine runs on another machine.
     public let remoteHost: String?
 
     public var id: String { "\(runtimeID)/\(name)" }
 
-    public init(runtimeID: String, name: String, remoteHost: String? = nil) {
+    public init(runtimeID: String, name: String, displayName: String? = nil, remoteHost: String? = nil) {
         self.runtimeID = runtimeID
         self.name = name
+        self.displayName = displayName ?? name
         self.remoteHost = remoteHost
     }
 }
@@ -160,6 +163,11 @@ public struct ContainerInfo: Identifiable, Hashable, Sendable {
     public let actions: [ContainerAction]
 
     public var id: ContainerRef { ref }
+
+    /// The name inside the container's group, or the container's own name if it has no group.
+    public var memberName: String {
+        group?.memberName ?? name
+    }
 
     public var groupRef: ContainerGroupRef? {
         group.map { ContainerGroupRef(source: ref.source, name: $0.groupName) }

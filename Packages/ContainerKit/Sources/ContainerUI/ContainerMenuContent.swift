@@ -4,9 +4,11 @@ import SwiftUI
 
 public struct ContainerMenuContent: View {
     let store: ContainerStore
+    let hidesEmptySources: Bool
 
-    public init(store: ContainerStore) {
+    public init(store: ContainerStore, hidesEmptySources: Bool) {
         self.store = store
+        self.hidesEmptySources = hidesEmptySources
     }
 
     public var body: some View {
@@ -14,11 +16,18 @@ public struct ContainerMenuContent: View {
             loadingText
         } else if store.sections.isEmpty {
             Text("No container engine found", bundle: #bundle, comment: "Shown in the menu when there is no Docker context to list.")
+        } else if visibleSections.isEmpty {
+            if store.sections.contains(where: \.isLoading) {
+                loadingText
+            } else {
+                noContainersText
+            }
         }
-        ForEach(store.sections) { section in
-            // The name of the only source is not useful as a heading.
+        ForEach(visibleSections) { section in
+            // The name of the only source is not useful as a heading. If the menu hides
+            // other sources, the heading shows which source the containers belong to.
             if store.sections.count > 1 {
-                Section(section.source.name) {
+                Section(section.source.displayName) {
                     rows(for: section)
                 }
             } else {
@@ -39,6 +48,14 @@ public struct ContainerMenuContent: View {
 }
 
 extension ContainerMenuContent {
+    private var visibleSections: [ContainerSection] {
+        hidesEmptySources ? store.sections.filter { !$0.isOmittable } : store.sections
+    }
+
+    private var noContainersText: Text {
+        Text("No containers", bundle: #bundle, comment: "Shown under a container engine that has no containers, or in the menu when all engines without containers are hidden.")
+    }
+
     private var loadingText: Text {
         Text("Loading…", bundle: #bundle, comment: "Shown in the menu until the container list has loaded.")
     }
@@ -61,7 +78,7 @@ extension ContainerMenuContent {
         } else if section.isLoading {
             loadingText
         } else if section.containers.isEmpty {
-            Text("No containers", bundle: #bundle, comment: "Shown under a Docker context that has no containers.")
+            noContainersText
         } else {
             ForEach(section.items) { item in
                 switch item {
@@ -82,7 +99,7 @@ struct ContainerGroupMenu: View {
     var body: some View {
         Menu {
             ForEach(group.containers) { container in
-                ContainerMenuItem(store: store, container: container, title: container.group?.memberName ?? container.name)
+                ContainerMenuItem(store: store, container: container, title: container.memberName)
             }
             Divider()
             if let workingDirectory = group.workingDirectory {

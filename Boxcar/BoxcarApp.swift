@@ -7,6 +7,7 @@ import SwiftUI
 
 @main struct BoxcarApp: App {
     @State private var store: ContainerStore
+    @AppStorage(DockerSettings.hideEmptyContextsKey) private var hidesEmptyContexts = false
     private let updater = Updater()
 
     init() {
@@ -29,7 +30,7 @@ import SwiftUI
     var body: some Scene {
         MenuBarExtra("Boxcar", systemImage: "rectangle.stack") {
             ShellMenu {
-                ContainerMenuContent(store: store)
+                ContainerMenuContent(store: store, hidesEmptySources: hidesEmptyContexts)
             }
         }
         .menuBarExtraStyle(.menu)

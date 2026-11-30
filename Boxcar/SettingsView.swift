@@ -10,6 +10,7 @@ struct SettingsView: View {
 
     @AppStorage(DockerSettings.sourceKey) private var source = DockerCommandSource.automatic
     @AppStorage(DockerSettings.customPathKey) private var customPath = ""
+    @AppStorage(DockerSettings.hideEmptyContextsKey) private var hidesEmptyContexts = false
 
     private static let releasesURL = URL(string: "https://github.com/natesilva/boxcar/releases")
 
@@ -37,6 +38,9 @@ struct SettingsView: View {
                 .disabled(source == .automatic)
 
                 status
+            }
+            Section {
+                Toggle("Hide engines without containers", isOn: $hidesEmptyContexts)
             }
             Section {
                 OpenAtLoginToggle()
