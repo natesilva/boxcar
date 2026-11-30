@@ -32,6 +32,9 @@
     "Copy %@" : {
       "comment" : "Menu item that copies the address of a published port of a container. The value is the address, such as localhost:5173."
     },
+    "Copy Name" : {
+      "comment" : "Menu item that copies the container's name to the clipboard."
+    },
     "Copy All" : {
       "comment" : "Toolbar button that copies all log lines."
     },
