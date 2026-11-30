@@ -30,7 +30,7 @@ Boxcar recognizes installed Docker contexts, so if you have more than one Docker
 Boxcar supports [Apple Container](https://github.com/apple/container), Apple’s open source tool for creating and running Linux containers on a Mac. A few features are not available with Apple Container:
 
 - The Restart command is not available with Apple Container. There is no `container restart` command, so it would have to be simulated with `stop`, then `start`. This would delete containers started with `--rm`, which would fail and could cause data loss.
-- When using a Compose tool like [container-compose](https://github.com/mcrich23/container-compose), containers will be grouped, but Start All/Stop All/Restart All commands are not available, since they are not sequenced or supported by Container.
+- When using a Compose tool like [container-compose](https://github.com/mcrich23/container-compose), containers will be grouped, but Start All/Stop All/Restart All commands are not available, since they are not sequenced or supported by Container. You can still stop and start individual containers.
 - A crashed container appears as stopped.
 
 ## Yep, AI
